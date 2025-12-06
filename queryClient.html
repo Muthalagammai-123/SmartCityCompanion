@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart City Companion</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-tab {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-title {
+            font-size: 1.5rem;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid #667eea;
+        }
+
+        .route-info {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .expense-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .summary-card h3 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: rgba(102, 126, 234, 0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: #764ba2;
+        }
+
+        .translation-result {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #00b894;
+        }
+
+        .status-offline {
+            background: #e17055;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .nav-tab {
+                width: 200px;
+                text-align: center;
+            }
+
+            .tab-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏙️ Smart City Companion</h1>
+            <p>Your unified platform for urban mobility & living</p>
+            <p>
+                <span class="status-indicator status-online"></span>
+                Platform Status: Online
+            </p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="navigator">🗺️ Route Navigator</button>
+            <button class="nav-tab" data-tab="accommodation">🏨 Accommodation</button>
+            <button class="nav-tab" data-tab="translator">🌐 Translator</button>
+            <button class="nav-tab" data-tab="budget">💰 Budget Tracker</button>
+        </div>
+
+        <!-- Route Navigator Tab -->
+        <div id="navigator" class="tab-content active">
+            <div class="feature-card">
+                <h2 class="feature-title">Smart Route Navigator</h2>
+                <div class="input-group">
+                    <label for="from">From:</label>
+                    <input type="text" id="from" placeholder="Enter starting location">
+                </div>
+                <div class="input-group">
+                    <label for="to">To:</label>
+                    <input type="text" id="to" placeholder="Enter destination">
+                </div>
+                <div class="input-group">
+                    <label for="transport-mode">Preferred Transport:</label>
+                    <select id="transport-mode">
+                        <option value="public">Public Transport</option>
+                        <option value="walking">Walking</option>
+                        <option value="cycling">Cycling</option>
+                        <option value="mixed">Mixed Mode</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="findRoute()">🔍 Find Best Route</button>
+                <button class="btn btn-secondary" onclick="saveRoute()">💾 Save Route</button>
+            </div>
+
+            <div id="route-results"></div>
+        </div>
+
+        <!-- Accommodation Tab -->
+        <div id="accommodation" class="tab-content">
+            <div class="feature-card">
+                <h2 class="feature-title">Room & Hotel Finder</h2>
+                <div class="input-group">
+                    <label for="city">City:</label>
+                    <input type="text" id="city" placeholder="Enter city name">
+                </div>
+                <div class="input-group">
+                    <label for="budget">Budget Range:</label>
+                    <select id="budget">
+                        <option value="budget">Budget (₹500-1500/night)</option>
+                        <option value="mid">Mid-range (₹1500-3500/night)</option>
+                        <option value="luxury">Luxury (₹3500+/night)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="accommodation-type">Type:</label>
+                    <select id="accommodation-type">
+                        <option value="hostel">Hostels</option>
+                        <option value="pg">PG/Shared</option>
+                        <option value="hotel">Hotels</option>
+                        <option value="all">All Types</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="searchAccommodation()">🏨 Search Places</button>
+            </div>
+
+            <div id="accommodation-results"></div>
+        </div>
+
+        <!-- Translator Tab -->
+        <div id="translator" class="tab-content">
+            <div class="feature-card">
+                <h2 class="feature-title">Real-Time Language Translator</h2>
+                <div class="upload-area" onclick="document.getElementById('image-upload').click()">
+                    <h3>📸 Upload Image for Translation</h3>
+                    <p>Click here or drag an image of signs, menus, or boards</p>
+                    <input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="processImage()">
+                </div>
+                
+                <div class="input-group" style="margin-top: 20px;">
+                    <label for="target-language">Translate to:</label>
+                    <select id="target-language">
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="zh">Chinese</option>
+                        <option value="ja">Japanese</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="manual-text">Or Enter Text Manually:</label>
+                    <textarea id="manual-text" rows="4" placeholder="Type text to translate..."></textarea>
+                    <button class="btn" onclick="translateText()">🌐 Translate</button>
+                </div>
+            </div>
+
+            <div class="loading" id="translation-loading">
+                <p>🔄 Processing image and translating...</p>
+            </div>
+
+            <div id="translation-results"></div>
+        </div>
+
+        <!-- Budget Tracker Tab -->
+        <div id="budget" class="tab-content">
+            <div class="expense-summary">
+                <div class="summary-card">
+                    <h3 id="total-expenses">₹0</h3>
+                    <p>Total Expenses</p>
+                </div>
+                <div class="summary-card">
+                    <h3 id="monthly-avg">₹0</h3>
+                    <p>Monthly Average</p>
+                </div>
+                <div class="summary-card">
+                    <h3 id="transactions-count">0</h3>
+                    <p>Transactions</p>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <h2 class="feature-title">Budget Tracker</h2>
+                
+                <div class="upload-area" onclick="document.getElementById('sms-upload').click()">
+                    <h3>📱 Upload SMS File</h3>
+                    <p>Upload your SMS backup for automatic expense parsing</p>
+                    <input type="file" id="sms-upload" accept=".txt,.xml,.json" style="display: none;" onchange="processSMS()">
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <h3>Or Add Manual Entry:</h3>
+                    <div class="input-group">
+                        <label for="expense-amount">Amount (₹):</label>
+                        <input type="number" id="expense-amount" placeholder="Enter amount">
+                    </div>
+                    <div class="input-group">
+                        <label for="expense-category">Category:</label>
+                        <select id="expense-category">
+                            <option value="food">🍽️ Food & Dining</option>
+                            <option value="transport">🚌 Transport</option>
+                            <option value="accommodation">🏠 Accommodation</option>
+                            <option value="shopping">🛒 Shopping</option>
+                            <option value="entertainment">🎬 Entertainment</option>
+                            <option value="other">📝 Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="expense-description">Description:</label>
+                        <input type="text" id="expense-description" placeholder="Brief description">
+                    </div>
+                    <button class="btn" onclick="addExpense()">➕ Add Expense</button>
+                    <button class="btn btn-secondary" onclick="clearAllData()">🗑️ Clear All</button>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="expense-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let expenses = JSON.parse(localStorage.getItem('cityCompanionExpenses') || '[]');
+        let savedRoutes = JSON.parse(localStorage.getItem('cityCompanionRoutes') || '[]');
+        let expenseChart = null;
+
+        // Tab Management
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetTab = tab.dataset.tab;
+                
+                // Update active tab
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update active content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(targetTab).classList.add('active');
+                
+                // Initialize chart if budget tab
+                if (targetTab === 'budget') {
+                    setTimeout(initializeChart, 100);
+                }
+            });
+        });
+
+        // Route Navigator Functions
+        function findRoute() {
+            const from = document.getElementById('from').value;
+            const to = document.getElementById('to').value;
+            const mode = document.getElementById('transport-mode').value;
+
+            if (!from || !to) {
+                alert('Please enter both starting location and destination');
+                return;
+            }
+
+            // Simulate route finding (in real implementation, use Google Maps API)
+            const mockRoutes = [
+                {
+                    mode: 'Metro + Bus',
+                    duration: '45 mins',
+                    cost: '₹35',
+                    safety: 'High',
+                    description: 'Take Metro Line 2 to Central Station, then Bus 405 to destination',
+                    steps: ['Walk 5 mins to Metro Station', 'Metro Line 2 (20 mins)', 'Transfer to Bus Stop (3 mins)', 'Bus 405 (17 mins)']
+                },
+                {
+                    mode: 'Bus Direct',
+                    duration: '65 mins',
+                    cost: '₹25',
+                    safety: 'Medium',
+                    description: 'Direct bus route with one transfer',
+                    steps: ['Walk 3 mins to Bus Stop', 'Bus 301 (40 mins)', 'Transfer to Bus 205 (22 mins)']
+                },
+                {
+                    mode: 'Auto + Metro',
+                    duration: '38 mins',
+                    cost: '₹85',
+                    safety: 'High',
+                    description: 'Auto rickshaw to nearest metro, then metro direct',
+                    steps: ['Auto to Metro Station (15 mins)', 'Metro Line 1 (23 mins)']
+                }
+            ];
+
+            displayRoutes(mockRoutes, from, to);
+        }
+
+        function displayRoutes(routes, from, to) {
+            const resultsDiv = document.getElementById('route-results');
+            resultsDiv.innerHTML = `
+                <div class="feature-card">
+                    <h3>🗺️ Route Options: ${from} → ${to}</h3>
+                    <div class="results-grid">
+                        ${routes.map(route => `
+                            <div class="result-card">
+                                <div class="route-info">
+                                    <h4>${route.mode}</h4>
+                                    <p><strong>⏱️ ${route.duration}</strong> | <strong>💰 ${route.cost}</strong> | <strong>🛡️ Safety: ${route.safety}</strong></p>
+                                </div>
+                                <p><strong>Route:</strong> ${route.description}</p>
+                                <div style="margin-top: 10px;">
+                                    <strong>Steps:</strong>
+                                    <ol style="margin-top: 5px; margin-left: 20px;">
+                                        ${route.steps.map(step => `<li>${step}</li>`).join('')}
+                                    </ol>
+                                </div>
+                                <button class="btn" onclick="selectRoute('${route.mode}', '${from}', '${to}')">Select This Route</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectRoute(mode, from, to) {
+            alert(`Route selected: ${mode} from ${from} to ${to}\nRoute saved to your offline cache!`);
+        }
+
+        function saveRoute() {
+            const from = document.getElementById('from').value;
+            const to = document.getElementById('to').value;
+            
+            if (!from || !to) {
+                alert('Please enter route details first');
+                return;
+            }
+
+            const route = { from, to, saved: new Date().toLocaleDateString() };
+            savedRoutes.push(route);
+            localStorage.setItem('cityCompanionRoutes', JSON.stringify(savedRoutes));
+            alert('Route saved successfully!');
+        }
+
+        // Accommodation Functions
+        function searchAccommodation() {
+            const city = document.getElementById('city').value;
+            const budget = document.getElementById('budget').value;
+            const type = document.getElementById('accommodation-type').value;
+
+            if (!city) {
+                alert('Please enter a city name');
+                return;
+            }
+
+            // Mock accommodation data
+            const mockAccommodations = [
+                {
+                    name: 'Backpacker\'s Haven Hostel',
+                    type: 'Hostel',
+                    price: '₹800/night',
+                    rating: '4.2/5',
+                    safety: 'High',
+                    distance: '2.5 km from city center',
+                    amenities: ['Free WiFi', 'Common Kitchen', '24/7 Security', 'Laundry']
+                },
+                {
+                    name: 'Student PG Paradise',
+                    type: 'PG',
+                    price: '₹12,000/month',
+                    rating: '4.0/5',
+                    safety: 'High',
+                    distance: '1.8 km from metro',
+                    amenities: ['Meals Included', 'AC Rooms', 'Study Area', 'Gym']
+                },
+                {
+                    name: 'Central Plaza Hotel',
+                    type: 'Hotel',
+                    price: '₹2,500/night',
+                    rating: '4.5/5',
+                    safety: 'Very High',
+                    distance: '0.5 km from city center',
+                    amenities: ['Room Service', 'Swimming Pool', 'Restaurant', 'Parking']
+                }
+            ];
+
+            displayAccommodations(mockAccommodations, city);
+        }
+
+        function displayAccommodations(accommodations, city) {
+            const resultsDiv = document.getElementById('accommodation-results');
+            resultsDiv.innerHTML = `
+                <div class="feature-card">
+                    <h3>🏨 Available Accommodations in ${city}</h3>
+                    <div class="results-grid">
+                        ${accommodations.map(place => `
+                            <div class="result-card">
+                                <h4>${place.name}</h4>
+                                <p><strong>Type:</strong> ${place.type} | <strong>Price:</strong> ${place.price}</p>
+                                <p><strong>Rating:</strong> ⭐ ${place.rating} | <strong>Safety:</strong> ${place.safety}</p>
+                                <p><strong>Location:</strong> ${place.distance}</p>
+                                <p><strong>Amenities:</strong> ${place.amenities.join(', ')}</p>
+                                <button class="btn" onclick="bookAccommodation('${place.name}')">📞 Contact</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function bookAccommodation(name) {
+            alert(`Redirecting to booking page for ${name}...`);
+        }
+
+        // Translation Functions
+        function processImage() {
+            const file = document.getElementById('image-upload').files[0];
+            if (!file) return;
+
+            const loading = document.getElementById('translation-loading');
+            loading.classList.add('show');
+
+            // Simulate OCR processing
+            setTimeout(() => {
+                const mockExtractedText = "रेस्तराँ खुला है\nसुबह 8 बजे से रात 10 बजे तक";
+                performTranslation(mockExtractedText);
+            }, 2000);
+        }
+
+        function translateText() {
+            const text = document.getElementById('manual-text').value;
+            if (!text) {
+                alert('Please enter text to translate');
+                return;
+            }
+
+            const loading = document.getElementById('translation-loading');
+            loading.classList.add('show');
+
+            setTimeout(() => {
+                performTranslation(text);
+            }, 1000);
+        }
+
+        function performTranslation(text) {
+            const targetLang = document.getElementById('target-language').value;
+            const loading = document.getElementById('translation-loading');
+            
+            // Mock translation (in real implementation, use Google Translate API)
+            const translations = {
+                'hi': 'Restaurant is open\nFrom 8 AM to 10 PM',
+                'es': 'El restaurante está abierto\nDe 8 AM a 10 PM',
+                'fr': 'Le restaurant est ouvert\nDe 8h à 22h'
+            };
+
+            const translatedText = translations[targetLang] || 'Restaurant is open\nFrom 8 AM to 10 PM';
+            
+            loading.classList.remove('show');
+            
+            document.getElementById('translation-results').innerHTML = `
+                <div class="translation-result">
+                    <h3>🌐 Translation Result</h3>
+                    <div style="margin: 15px 0;">
+                        <strong>Original Text:</strong>
+                        <p style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 8px; margin-top: 5px;">${text}</p>
+                    </div>
+                    <div style="margin: 15px 0;">
+                        <strong>Translated Text:</strong>
+                        <p style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 8px; margin-top: 5px;">${translatedText}</p>
+                    </div>
+                    <button class="btn" onclick="speakTranslation('${translatedText}')">🔊 Listen</button>
+                    <button class="btn btn-secondary" onclick="copyTranslation('${translatedText}')">📋 Copy</button>
+                </div>
+            `;
+        }
+
+        function speakTranslation(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('Speech synthesis not supported in your browser');
+            }
+        }
+
+        function copyTranslation(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Translation copied to clipboard!');
+            });
+        }
+
+        // Budget Tracker Functions
+        function addExpense() {
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            const category = document.getElementById('expense-category').value;
+            const description = document.getElementById('expense-description').value;
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            const expense = {
+                id: Date.now(),
+                amount,
+                category,
+                description,
+                date: new Date().toLocaleDateString(),
+                timestamp: Date.now()
+            };
+
+            expenses.push(expense);
+            localStorage.setItem('cityCompanionExpenses', JSON.stringify(expenses));
+            
+            // Clear form
+            document.getElementById('expense-amount').value = '';
+            document.getElementById('expense-description').value = '';
+            
+            updateExpenseSummary();
+            updateChart();
+            alert('Expense added successfully!');
+        }
+
+        function processSMS() {
+            const file = document.getElementById('sms-upload').files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                parseSMSData(content);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseSMSData(content) {
+            // Mock SMS parsing (in real implementation, use regex patterns)
+            const mockTransactions = [
+                { amount: 250, category: 'food', description: 'Food delivery', date: '2025-08-20' },
+                { amount: 45, category: 'transport', description: 'Metro fare', date: '2025-08-21' },
+                { amount: 1200, category: 'shopping', description: 'Grocery shopping', date: '2025-08-22' }
+            ];
+
+            mockTransactions.forEach(trans => {
+                const expense = {
+                    id: Date.now() + Math.random(),
+                    amount: trans.amount,
+                    category: trans.category,
+                    description: trans.description,
+                    date: trans.date,
+                    timestamp: new Date(trans.date).getTime()
+                };
+                expenses.push(expense);
+            });
+
+            localStorage.setItem('cityCompanionExpenses', JSON.stringify(expenses));
+            updateExpenseSummary();
+            updateChart();
+            alert(`${mockTransactions.length} transactions imported from SMS!`);
+        }
+
+        function updateExpenseSummary() {
+            const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const monthlyAvg = total > 0 ? (total / Math.max(1, Math.ceil(expenses.length / 30))) : 0;
+            
+            document.getElementById('total-expenses').textContent = `₹${total.toLocaleString()}`;
+            document.getElementById('monthly-avg').textContent = `₹${Math.round(monthlyAvg).toLocaleString()}`;
+            document.getElementById('transactions-count').textContent = expenses.length;
+        }
+
+       
